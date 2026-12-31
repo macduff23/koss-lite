@@ -1,6 +1,10 @@
 /* Collapsible sidebar */
 .sidefoot a{color:inherit;text-decoration:none}
 .sidefoot a:hover{color:var(--text)}
+.side-credits{line-height:1.5}
+.hoan-banner{display:grid;gap:1px;margin-top:9px;padding:7px 8px;border:1px solid var(--line);border-radius:7px;background:var(--raised);line-height:1.25}
+.hoan-banner span{font-size:10px;font-weight:600;letter-spacing:.03em;color:var(--text)}
+.hoan-banner small{font-size:8px;letter-spacing:.02em;color:var(--muted)}
 .side{position:relative;transition:width .18s ease,padding .18s ease}
 .brand{padding-right:44px;white-space:nowrap}
 .side-toggle{position:absolute;top:12px;right:8px;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--raised);color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer}
