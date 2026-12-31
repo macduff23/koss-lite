@@ -93,6 +93,43 @@ Data is stored in `./data/koss.db`. Back up the `data/` directory.
 
 ## Connect agents with MCP
 
+### Install agent configs automatically
+
+The repo includes a per-agent config installer. It writes the `koss-memory` and
+`koss-knowledge` MCP servers into each agent's config file and keeps the rest
+of the file intact.
+
+```bash
+./scripts/install-agent-config
+```
+
+Supported agents and config files:
+
+| Agent | Config file |
+|---|---|
+| Claude Code | `~/.claude.json` |
+| Codex | `~/.codex/config.toml` |
+| OpenCode | `~/.config/opencode/opencode.json` |
+| Hermes | `~/hermes/config.yaml` |
+| OpenHands | `~/.openhands/settings.json` |
+
+By default the installer uses `docker compose` on the current host. For agents
+that reach a remote KOSS host over SSH:
+
+```bash
+./scripts/install-agent-config --mode ssh --ssh-host koss-lxd --koss-dir /opt/koss
+```
+
+Useful options:
+
+- `--agents claude,codex` — configure only some agents (default: `all`).
+- `--no-knowledge` — install only `koss-memory`.
+- `--dry-run` — show what would change.
+- `KOSS_SSH_HOST` — default SSH host alias for `--mode ssh`.
+
+Each changed file gets a `.bak-koss-<epoch>` backup. Run the installer again
+after changing transport or paths; it replaces the KOSS entries in place.
+
 ### Shared memory and unified KOSS tools (stdio)
 
 From the project directory:
@@ -178,6 +215,9 @@ it contains a literal secret is sent as metadata only.
 
 ## Multi-agent workflow scripts
 
+- **`scripts/install-agent-config`** — writes `koss-memory` and
+  `koss-knowledge` MCP servers into Claude Code, Codex, OpenCode, Hermes, and
+  OpenHands configs. Supports local `docker compose` and remote SSH hosts.
 - **`scripts/koss-worktree`** — creates a KOSS Kanban task, a branch
   `agent/task-<id>-<slug>`, and an isolated git worktree for an agent.
 - **`scripts/koss_git_sync.py`** — reads bare Git repositories over SSH and
@@ -210,7 +250,7 @@ Ingestion uses `X-Koss-Token` or `Authorization: Bearer <token>`.
 server/        FastAPI app, ingestion, graph, Ask KOSS, MCP servers
 ui/            Dashboard HTML, CSS, and JavaScript
 connector/     Desktop sync agent, filters, queue, systemd unit
-scripts/       Git sync, worktree helper, LXD helper
+scripts/       Agent config installer, Git sync, worktree helper, LXD helper
 tests/         End-to-end connector → ingestion → MCP test
 docs/          Architecture notes and GitHub Pages site
 compose.yaml   API, stdio MCP, and HTTP MCP services
@@ -229,6 +269,46 @@ This release is designed for local and private-network use:
 - Do not expose KOSS directly to the public internet. Put it behind an
   authenticated proxy with TLS first.
 - Never commit `.env` or real tokens. `.gitignore` excludes them.
+
+---
+
+## Preview — agentic RAG server · rugged software
+
+KOSS-Lite in action, in order: Overview, Constellation, Kanban, Memory,
+Explorer, Ask KOSS with source citation, Agents, and Ask KOSS reading a
+read-only indexed note.
+
+### 1. Overview
+
+![Overview — tasks, agent memories, and system status](docs/screenshots/01-overview.png)
+
+### 2. Constellation
+
+![Constellation — knowledge graph of entities, files, projects, and agents](docs/screenshots/02-constellation.png)
+
+### 3. Kanban
+
+![Kanban — human and agent work moving through Backlog, Doing, Review, Done](docs/screenshots/03-kanban.png)
+
+### 4. Memory
+
+![Memory — shared project knowledge for the UI and connected agents](docs/screenshots/04-memory.png)
+
+### 5. Explorer
+
+![Explorer — indexed desktop and repository knowledge](docs/screenshots/05-explorer.png)
+
+### 6. Ask KOSS — source citation
+
+![Ask KOSS — answer with a citation to an indexed file](docs/screenshots/06-ask-koss-source.png)
+
+### 7. Agents
+
+![Agents — MCP integration, tool set, and registered agents](docs/screenshots/07-agents.png)
+
+### 8. Ask KOSS — read-only memory note
+
+![Ask KOSS — read-only indexed note from the hoan.cloud workspace](docs/screenshots/08-ask-koss-memory.png)
 
 ---
 

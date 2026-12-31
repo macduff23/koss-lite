@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""Install the KOSS MCP servers into local coding agents.
+
+Writes `koss-memory` (shared memory + unified KOSS tools) and
+`koss-knowledge` (read-only indexed knowledge) into the config files of the
+selected agents:
+
+    claude      ~/.claude.json
+    codex       ~/.codex/config.toml
+    opencode    ~/.config/opencode/opencode.json
+    hermes      ~/hermes/config.yaml
+    openhands   ~/.openhands/settings.json
+
+Two transports:
+
+    local  run `docker compose exec` on this machine (default)
+    ssh    run `docker compose exec` on a remote KOSS host over SSH
+
+Examples:
+    ./scripts/install-agent-config
+    ./scripts/install-agent-config --mode ssh --ssh-host koss-lxd --koss-dir /opt/koss
+    ./scripts/install-agent-config --agents claude,codex --dry-run
+
+Existing config content is kept. Each changed file gets a backup named
+`<file>.bak-koss-<epoch>`. Run the installer again after changing transport
+or paths; the KOSS entries are replaced in place.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import sys
+import time
+from pathlib import Path
+
+ALL_AGENTS = ["claude", "codex", "opencode", "hermes", "openhands"]
+SERVERS = [
+    ("koss-memory", "app.mcp_server"),
+    ("koss-knowledge", "app.mcp_knowledge"),
+]
+SSH_TIMEOUT = 30
+
+
+def expand(path: str) -> Path:
+    return Path(os.path.expanduser(path))
+
+
+def agent_path(agent: str) -> Path:
+    return {
+        "claude": expand("~/.claude.json"),
+        "codex": expand("~/.codex/config.toml"),
+        "opencode": expand("~/.config/opencode/opencode.json"),
+        "hermes": expand("~/hermes/config.yaml"),
+        "openhands": expand("~/.openhands/settings.json"),
+    }[agent]
+
+
+def build_commands(mode: str, koss_dir: str, ssh_host: str, include_knowledge: bool):
+    koss_dir = str(expand(koss_dir).resolve())
+    out = []
+    for name, module in SERVERS:
+        if name == "koss-knowledge" and not include_knowledge:
+            continue
+        if mode == "local":
+            cmd = [
+                "docker", "compose", "-f", os.path.join(koss_dir, "compose.yaml"),
+                "exec", "-T", "koss-mcp", "python", "-m", module,
+            ]
+        else:
+            remote = f"cd {koss_dir} && docker compose exec -T koss-mcp python -m {module}"
+            cmd = ["ssh", "-T", ssh_host, remote]
+        out.append((name, cmd))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Config writers
+# ---------------------------------------------------------------------------
+
+def write_json_agent(agent: str, text: str, commands) -> str:
+    data = json.loads(text) if text.strip() else {}
+    if agent == "claude":
+        servers = data.setdefault("mcpServers", {})
+        for name, cmd in commands:
+            servers[name] = {"type": "stdio", "command": cmd[0], "args": cmd[1:], "env": {}}
+    elif agent == "opencode":
+        servers = data.setdefault("mcp", {}).setdefault("servers", {})
+        for name, cmd in commands:
+            servers[name] = {"type": "local", "command": cmd, "enabled": True}
+    elif agent == "openhands":
+        settings = data.setdefault("agent_settings", {})
+        servers = settings.setdefault("mcp_config", {}).setdefault("mcpServers", {})
+        for name, cmd in commands:
+            servers[name] = {"command": cmd[0], "args": cmd[1:]}
+    else:
+        raise ValueError(f"not a JSON agent: {agent}")
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
+def toml_entry(name: str, cmd) -> str:
+    args = ", ".join(json.dumps(a) for a in cmd[1:])
+    return (
+        f"[mcp_servers.{name}]\n"
+        f"command = {json.dumps(cmd[0])}\n"
+        f"args = [{args}]\n"
+        f"startup_timeout_sec = {SSH_TIMEOUT}\n"
+    )
+
+
+def write_codex(text: str, commands) -> str:
+    names = {n for n, _ in commands}
+    lines = text.splitlines()
+    kept = []
+    i = 0
+    while i < len(lines):
+        m = re.match(r"^\[mcp_servers\.([A-Za-z0-9_.-]+)\]\s*(#.*)?$", lines[i])
+        if m and m.group(1) in names:
+            i += 1
+            while i < len(lines) and not lines[i].startswith("["):
+                i += 1
+            continue
+        kept.append(lines[i])
+        i += 1
+    while kept and kept[-1].strip() == "":
+        kept.pop()
+    blocks = [toml_entry(n, cmd) for n, cmd in commands]
+    body = "\n".join(kept)
+    return (body + "\n\n" if body else "") + "\n".join(blocks)
+
+
+def yaml_entry(name: str, cmd) -> list[str]:
+    out = [
+        f"  {name}:",
+        f"    command: {json.dumps(cmd[0])}",
+        "    args:",
+    ]
+    out += [f"      - {json.dumps(a)}" for a in cmd[1:]]
+    out += ["    connect_timeout: 60.0", "    enabled: true"]
+    return out
+
+
+def write_hermes(text: str, commands) -> str:
+    names = {n for n, _ in commands}
+    lines = text.splitlines()
+    header = None
+    for i, line in enumerate(lines):
+        if re.match(r"^mcp_servers:\s*(#.*)?$", line):
+            header = i
+            break
+    rendered = []
+    for n, cmd in commands:
+        rendered += yaml_entry(n, cmd)
+
+    if header is None:
+        body = text.rstrip("\n")
+        return (body + "\n\n" if body else "") + "mcp_servers:\n" + "\n".join(rendered) + "\n"
+
+    end = header + 1
+    while end < len(lines):
+        line = lines[end]
+        if line.strip() == "" or line[0] in " \t#":
+            end += 1
+        else:
+            break
+    segment = lines[header + 1:end]
+    kept = []
+    i = 0
+    while i < len(segment):
+        m = re.match(r"^  ([A-Za-z0-9_.-]+):\s*(#.*)?$", segment[i])
+        if m and m.group(1) in names:
+            i += 1
+            while i < len(segment):
+                nxt = segment[i]
+                if nxt.strip() != "" and not nxt.startswith("   "):
+                    break
+                i += 1
+            continue
+        kept.append(segment[i])
+        i += 1
+    while kept and kept[-1].strip() == "":
+        kept.pop()
+    while kept and kept[0].strip() == "":
+        kept.pop(0)
+
+    block = [lines[header]] + rendered
+    if kept:
+        block.append("")
+        block += kept
+    tail = lines[end:]
+    if tail and tail[0].strip() != "":
+        block.append("")
+    return "\n".join(lines[:header] + block + tail).rstrip("\n") + "\n"
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
+
+def validate(agent: str, text: str) -> None:
+    if agent in ("claude", "opencode", "openhands"):
+        json.loads(text)
+    elif agent == "codex":
+        try:
+            import tomllib
+        except ImportError:
+            return
+        tomllib.loads(text)
+    elif agent == "hermes":
+        try:
+            import yaml
+        except ImportError:
+            return
+        yaml.safe_load(text)
+
+
+def process(agent: str, path: Path, commands, dry_run: bool, backup: bool) -> str:
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    text = old
+    if agent in ("claude", "opencode", "openhands"):
+        new = write_json_agent(agent, text, commands)
+    elif agent == "codex":
+        new = write_codex(text, commands)
+    elif agent == "hermes":
+        new = write_hermes(text, commands)
+    else:
+        raise ValueError(agent)
+    validate(agent, new)
+    if new == old:
+        return f"{agent}: unchanged ({path})"
+    if dry_run:
+        return f"{agent}: would update ({path})"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if backup and path.exists():
+        stamp = int(time.time())
+        shutil.copy2(path, f"{path}.bak-koss-{stamp}")
+    path.write_text(new, encoding="utf-8")
+    return f"{agent}: updated ({path})"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(
+        prog="install-agent-config",
+        description="Install koss-memory and koss-knowledge MCP servers into local coding agents.",
+    )
+    ap.add_argument("--agents", default="all",
+                    help="comma list of claude,codex,opencode,hermes,openhands or all (default: all)")
+    ap.add_argument("--mode", choices=["local", "ssh"], default="local",
+                    help="local = docker compose on this host; ssh = docker compose on a remote host")
+    ap.add_argument("--koss-dir", default="",
+                    help="directory with compose.yaml (default: repo root, or /opt/koss in ssh mode)")
+    ap.add_argument("--ssh-host", default=os.environ.get("KOSS_SSH_HOST", "koss-lxd"),
+                    help="SSH host alias for --mode ssh (default: $KOSS_SSH_HOST or koss-lxd)")
+    ap.add_argument("--no-knowledge", action="store_true",
+                    help="skip the read-only koss-knowledge server")
+    ap.add_argument("--dry-run", action="store_true", help="show what would change without writing")
+    ap.add_argument("--no-backup", action="store_true", help="do not keep .bak-koss-<epoch> backups")
+    args = ap.parse_args(argv)
+
+    if args.agents.strip().lower() == "all":
+        agents = ALL_AGENTS
+    else:
+        agents = [a.strip().lower() for a in args.agents.split(",") if a.strip()]
+        bad = [a for a in agents if a not in ALL_AGENTS]
+        if bad:
+            ap.error(f"unknown agent(s): {', '.join(bad)}; choose from {', '.join(ALL_AGENTS)} or all")
+
+    default_dir = "/opt/koss" if args.mode == "ssh" else str(Path(__file__).resolve().parent.parent)
+    koss_dir = args.koss_dir or default_dir
+    commands = build_commands(args.mode, koss_dir, args.ssh_host, not args.no_knowledge)
+
+    rc = 0
+    for agent in agents:
+        path = agent_path(agent)
+        try:
+            print(process(agent, path, commands, args.dry_run, not args.no_backup))
+        except Exception as exc:  # keep going for other agents
+            print(f"{agent}: FAILED ({path}): {exc}", file=sys.stderr)
+            rc = 1
+    return rc
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

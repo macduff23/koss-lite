@@ -59,12 +59,18 @@ h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin:0 0 12px}
 .code-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
 .code-card h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:600;letter-spacing:.02em}
 .code-card pre{padding:0;font-size:12.5px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.shot{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.shot.wide{grid-column:1/-1}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:12px 16px;color:var(--muted);font-size:13px}
+.shot figcaption b{color:var(--text);font-weight:700}
 footer{border-top:1px solid var(--line);margin-top:30px;padding:32px 0 44px;color:var(--muted);font-size:13px}
 .foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
 .foot strong{color:var(--text)}
 .foot a{color:var(--muted)}
 .foot a:hover{color:var(--text)}
-@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}.shots{grid-template-columns:1fr}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.hero{padding-top:44px}nav a:not(.btn){display:none}}
 </style>
 </head>
@@ -76,6 +82,7 @@ footer{border-top:1px solid var(--line);margin-top:30px;padding:32px 0 44px;colo
       <a href="#features">Features</a>
       <a href="#architecture">Architecture</a>
       <a href="#start">Quick start</a>
+      <a href="#preview">Preview</a>
       <a class="btn ghost" href="https://github.com/macduff23/koss-lite">GitHub</a>
     </nav>
   </header>
@@ -165,8 +172,27 @@ openssl rand -hex 32
 <span class="c"># 3. build and start API + UI + MCP</span>
 docker compose up -d --build
 
-<span class="c"># 4. open the dashboard</span>
+<span class="c"># 4. connect local agents with MCP</span>
+./scripts/install-agent-config
+
+<span class="c"># 5. open the dashboard</span>
 http://127.0.0.1:8787</pre>
+      </div>
+    </section>
+
+    <section id="preview">
+      <p class="sec-label">Preview</p>
+      <h2>KOSS-Lite — agentic RAG server · rugged software</h2>
+      <p class="sec-lead">The dashboard in order: Overview, Constellation, Kanban, Memory, Explorer, Ask KOSS with source citation, Agents, and Ask KOSS reading a read-only indexed note.</p>
+      <div class="shots">
+        <figure class="shot wide"><img src="screenshots/01-overview.png" alt="Overview — tasks, agent memories, and system status" loading="lazy"><figcaption><b>1. Overview</b> — tasks, agent memories, and system status.</figcaption></figure>
+        <figure class="shot wide"><img src="screenshots/02-constellation.png" alt="Constellation — knowledge graph of entities, files, projects, and agents" loading="lazy"><figcaption><b>2. Constellation</b> — knowledge graph of entities, files, projects, and agents.</figcaption></figure>
+        <figure class="shot wide"><img src="screenshots/03-kanban.png" alt="Kanban — human and agent work moving through Backlog, Doing, Review, Done" loading="lazy"><figcaption><b>3. Kanban</b> — human and agent work moving through Backlog, Doing, Review, Done.</figcaption></figure>
+        <figure class="shot wide"><img src="screenshots/04-memory.png" alt="Memory — shared project knowledge for the UI and connected agents" loading="lazy"><figcaption><b>4. Memory</b> — shared project knowledge for the UI and connected agents.</figcaption></figure>
+        <figure class="shot wide"><img src="screenshots/05-explorer.png" alt="Explorer — indexed desktop and repository knowledge" loading="lazy"><figcaption><b>5. Explorer</b> — indexed desktop and repository knowledge.</figcaption></figure>
+        <figure class="shot wide"><img src="screenshots/06-ask-koss-source.png" alt="Ask KOSS — answer with a citation to an indexed file" loading="lazy"><figcaption><b>6. Ask KOSS — source citation</b> — answers grounded in indexed files.</figcaption></figure>
+        <figure class="shot wide"><img src="screenshots/07-agents.png" alt="Agents — MCP integration, tool set, and registered agents" loading="lazy"><figcaption><b>7. Agents</b> — MCP integration, tool set, and registered agents.</figcaption></figure>
+        <figure class="shot wide"><img src="screenshots/08-ask-koss-memory.png" alt="Ask KOSS — read-only indexed note from the hoan.cloud workspace" loading="lazy"><figcaption><b>8. Ask KOSS — read-only memory note</b> — reading a note from the indexed workspace.</figcaption></figure>
       </div>
     </section>
   </main>

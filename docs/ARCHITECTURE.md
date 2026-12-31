@@ -56,6 +56,9 @@ nodes and memories.
 
 ### Multi-agent helpers (`scripts/`)
 
+- `install-agent-config` writes `koss-memory` and `koss-knowledge` MCP server
+  entries into Claude Code, Codex, OpenCode, Hermes, and OpenHands configs over
+  local `docker compose` or SSH.
 - `koss-worktree` creates a task, a branch, and an isolated worktree per agent.
 - `koss_git_sync.py` indexes bare Git repositories from a remote Git host.
 - `lxdexec.py` runs commands in LXD containers through the local LXD socket.
