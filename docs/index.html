@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KOSS-Lite by hoan.cloud — Knowledge Operating System</title>
+<meta name="description" content="KOSS-Lite is the local-first knowledge operating system and shared agent memory layer of the hoan.cloud Superstacks agentic infrastructure stack.">
+<style>
+:root{color-scheme:dark;--bg:#171520;--panel:#211e2d;--raised:#2a2638;--line:#393348;--text:#f8f8f2;--muted:#aaa5bb;--purple:#bd93f9;--pink:#ff79c6;--cyan:#8be9fd;--mint:#a8e6cf;--yellow:#f1fa8c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(ellipse at top,#241f35 0,var(--bg) 55%);color:var(--text);font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+a{color:var(--purple);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+header{display:flex;align-items:center;justify-content:space-between;padding:24px 0}
+.brand{font-weight:800;letter-spacing:.04em;font-size:18px;color:var(--text)}
+.brand span{color:var(--purple)}
+nav{display:flex;gap:20px;font-size:14px;align-items:center}
+nav a{color:var(--muted)}
+nav a:hover{color:var(--text);text-decoration:none}
+.hero{padding:72px 0 56px;text-align:center}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);background:rgba(33,30,45,.75);border-radius:999px;padding:6px 14px}
+.badge b{color:var(--mint);font-weight:700}
+h1{font-size:clamp(36px,6vw,60px);line-height:1.08;letter-spacing:-.03em;margin:22px auto 18px;max-width:820px}
+h1 span{background:linear-gradient(92deg,var(--purple),var(--pink) 55%,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--muted);font-size:clamp(17px,2vw,20px);max-width:720px;margin:0 auto 30px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:11px 20px;border-radius:9px;font-weight:700;font-size:14px;border:1px solid transparent}
+.btn.primary{background:var(--purple);color:#1b1725}
+.btn.primary:hover{text-decoration:none;filter:brightness(1.08)}
+.btn.ghost{background:var(--raised);border-color:var(--line);color:var(--text)}
+.btn.ghost:hover{text-decoration:none;border-color:var(--purple)}
+.terminal{max-width:760px;margin:42px auto 0;background:#12101a;border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:left;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.terminal-top{display:flex;align-items:center;gap:7px;padding:10px 14px;border-bottom:1px solid var(--line);background:#1b1826}
+.terminal-top i{width:10px;height:10px;border-radius:50%;display:block;background:#3a3449}
+.terminal-top i:nth-child(1){background:#ff6e8a}.terminal-top i:nth-child(2){background:var(--yellow)}.terminal-top i:nth-child(3){background:var(--mint)}
+.terminal-top small{color:var(--muted);margin-left:8px;font-size:12px}
+pre{margin:0;padding:18px;overflow:auto;font:13px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#e6e1f2}
+pre .c{color:#7f7894}pre .p{color:var(--purple)}pre .g{color:var(--mint)}
+section{padding:46px 0}
+.sec-label{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--pink);font-weight:700;margin:0 0 8px}
+h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;margin:0 0 12px}
+.sec-lead{color:var(--muted);max-width:700px;margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.card{background:linear-gradient(180deg,rgba(42,38,56,.72),rgba(33,30,45,.92));border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:0 0 8px;font-size:16px}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.card .ico{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;margin-bottom:14px;background:rgba(189,147,249,.12);color:var(--purple);font-weight:800}
+.card:nth-child(2) .ico{background:rgba(255,121,198,.12);color:var(--pink)}
+.card:nth-child(3) .ico{background:rgba(139,233,253,.12);color:var(--cyan)}
+.card:nth-child(4) .ico{background:rgba(168,230,207,.12);color:var(--mint)}
+.card:nth-child(5) .ico{background:rgba(241,250,140,.12);color:var(--yellow)}
+.card:nth-child(6) .ico{background:rgba(255,110,138,.12);color:#ff6e8a}
+.flow{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;overflow:auto}
+.flow pre{font-size:13px;color:var(--muted);padding:0}
+.flow b{color:var(--text)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.code-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.code-card h3{margin:0 0 10px;font-size:14px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.code-card pre{padding:0;font-size:12.5px}
+footer{border-top:1px solid var(--line);margin-top:30px;padding:32px 0 44px;color:var(--muted);font-size:13px}
+.foot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.foot strong{color:var(--text)}
+.foot a{color:var(--muted)}
+.foot a:hover{color:var(--text)}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}.hero{padding-top:44px}nav a:not(.btn){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">KOSS<span>.</span></div>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#start">Quick start</a>
+      <a class="btn ghost" href="https://github.com/macduff23/koss-lite">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="badge"><b>hoan.cloud Superstacks</b> · agentic infrastructure · open source</div>
+      <h1>KOSS-Lite by hoan.cloud — the <span>Knowledge Operating System</span> for agentic infrastructure.</h1>
+      <p class="lead">One shared memory, one searchable project index, and one task board for every agent on your desktop and network. Local-first, SQLite-small, and MCP-native. Keep it fossy!</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/macduff23/koss-lite">View the repository</a>
+        <a class="btn ghost" href="#start">Read quick start</a>
+      </div>
+      <div class="terminal">
+        <div class="terminal-top"><i></i><i></i><i></i><small>koss-lite — quick start</small></div>
+<pre><span class="c"># clone and start the stack</span>
+git clone https://github.com/macduff23/koss-lite.git
+cd koss-lite
+cp .env.example .env        <span class="c"># set KOSS_CONNECTOR_TOKEN</span>
+docker compose up -d --build
+
+<span class="c"># connect an agent over stdio MCP</span>
+claude mcp add koss-memory -- docker compose exec -T koss-mcp python -m app.mcp_server
+<span class="g">open http://127.0.0.1:8787</span></pre>
+      </div>
+    </section>
+
+    <section id="features">
+      <p class="sec-label">Capabilities</p>
+      <h2>A small memory layer with room for the whole agent team.</h2>
+      <p class="sec-lead">KOSS-Lite sits beside your code and agents. It does not replace your files or your orchestrator. It gives them a persistent place to remember, search, and coordinate.</p>
+      <div class="grid">
+        <div class="card"><div class="ico">M</div><h3>Shared agent memory</h3><p>Project-scoped memories with categories, provenance, confidence, links, sessions, decisions, and an agent registry.</p></div>
+        <div class="card"><div class="ico">K</div><h3>Knowledge ingestion</h3><p>Watch approved folders, skip secrets, and index project files into SQLite FTS5 with a durable retry queue.</p></div>
+        <div class="card"><div class="ico">G</div><h3>Knowledge graph</h3><p>Deterministic edges connect projects, documents, compose configs, scripts, services, and memories.</p></div>
+        <div class="card"><div class="ico">A</div><h3>MCP for agents</h3><p>Stdio tools for local agents and a four-tool Streamable-HTTP contract on <code>POST /mcp</code> for remote orchestrators.</p></div>
+        <div class="card"><div class="ico">Q</div><h3>Ask KOSS</h3><p>Grounded answers with citations from indexed files. Optional OpenAI-compatible endpoint via LiteLLM.</p></div>
+        <div class="card"><div class="ico">W</div><h3>Multi-agent worktrees</h3><p>Create a Kanban task, branch, and git worktree per agent. Sync bare repositories into the knowledge index.</p></div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <p class="sec-label">Architecture</p>
+      <h2>Local-first. One SQLite file. MCP-native.</h2>
+      <p class="sec-lead">The filesystem remains the source of truth. KOSS-Lite keeps the index, the graph, and curated memory that agents need.</p>
+      <div class="flow">
+<pre><b>Approved folders / bare Git repos</b>
+        │
+        ▼
+  <b>koss-connector</b> ──►  <b>Ingestion API</b>  ──►  <b>SQLite + FTS5</b>
+  (secret filter,          (token auth)           ├── <b>Knowledge graph</b>
+   retry queue)                                    ├── <b>Dashboard + Ask KOSS</b>
+                                                   └── <b>MCP servers</b> ──► local + remote agents</pre>
+      </div>
+      <div class="two" style="margin-top:16px">
+        <div class="code-card">
+          <h3>MCP stdio</h3>
+<pre><span class="c"># shared memory + unified KOSS tools</span>
+docker compose exec -T koss-mcp python -m app.mcp_server
+
+<span class="c"># read-only knowledge tools</span>
+docker compose exec -T koss-mcp python -m app.mcp_knowledge</pre>
+        </div>
+        <div class="code-card">
+          <h3>MCP Streamable HTTP</h3>
+<pre><span class="c"># remote agent orchestrators</span>
+POST http://&lt;host&gt;:8080/mcp
+
+koss_search · koss_write · koss_get · koss_context</pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="start">
+      <p class="sec-label">Get started</p>
+      <h2>Run the stack in under a minute.</h2>
+      <p class="sec-lead">All you need is Docker with Compose v2. Data lives in <code>./data/koss.db</code>; back up that folder.</p>
+      <div class="flow">
+<pre><span class="c"># 1. get the code</span>
+git clone https://github.com/macduff23/koss-lite.git
+cd koss-lite
+cp .env.example .env
+
+<span class="c"># 2. generate a connector token and put it in .env</span>
+openssl rand -hex 32
+
+<span class="c"># 3. build and start API + UI + MCP</span>
+docker compose up -d --build
+
+<span class="c"># 4. open the dashboard</span>
+http://127.0.0.1:8787</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="foot">
+      <div><strong>KOSS-Lite by hoan.cloud</strong> · Knowledge Operating System for Superstacks agentic infrastructure</div>
+      <div>Open source · keep it fossy! · 2026 · <a href="mailto:dev@hoan.cloud">dev@hoan.cloud</a> · <a href="https://github.com/macduff23/koss-lite">GitHub</a> · MIT</div>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

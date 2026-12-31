@@ -1,0 +1,11 @@
+[Unit]
+Description=Sync git repositories into KOSS-Lite every 2 minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=2min
+Persistent=true
+Unit=koss-git-sync.service
+
+[Install]
+WantedBy=timers.target

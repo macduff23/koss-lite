@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""koss-worktree: isolated git worktrees registered with KOSS Kanban.
+
+Usage:
+    koss-worktree start "<task title>" [--repo PATH] [--base BRANCH]
+                       [--assignee Engineer] [--description TEXT]
+    koss-worktree finish <task-id>          # move task to review
+    koss-worktree done <task-id> [--remove] # mark done, optional worktree removal
+    koss-worktree show <task-id>
+    koss-worktree list
+
+`start` creates a KOSS task (doing), creates a branch agent/task-<id>-<slug>
+and a worktree at ~/worktrees/<repo>/task-<id>, then stores repo, branch and
+worktree on the task record (columns added by the KOSS constellation router).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+DEFAULT_API = os.environ.get("KOSS_API", "http://127.0.0.1:8787")
+
+
+def api(method: str, path: str, body: dict | None = None) -> dict:
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    req = urllib.request.Request(
+        DEFAULT_API.rstrip("/") + path,
+        data=data,
+        headers={"Content-Type": "application/json"} if data is not None else {},
+        method=method,
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return json.loads(resp.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as exc:
+        raise SystemExit(f"KOSS API {method} {path} failed: {exc.code} {exc.read().decode('utf-8', 'replace')[:300]}")
+    except urllib.error.URLError as exc:
+        raise SystemExit(f"KOSS API unreachable at {DEFAULT_API}: {exc.reason}")
+
+
+def git(repo: str, *args: str, check: bool = True) -> subprocess.CompletedProcess:
+    res = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+    if check and res.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} failed: {res.stderr.strip()[:300]}")
+    return res
+
+
+def repo_root(path: str) -> str:
+    res = subprocess.run(["git", "-C", path, "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if res.returncode != 0:
+        raise SystemExit(f"not a git repository: {path}")
+    return res.stdout.strip()
+
+
+def slugify(title: str) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+    return (s[:32] or "task").strip("-")
+
+
+def cmd_start(args) -> int:
+    repo = repo_root(os.path.abspath(args.repo or os.getcwd()))
+    base = args.base or git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if base == "HEAD":
+        base = git(repo, "rev-parse", "HEAD").stdout.strip()
+    git(repo, "rev-parse", "--verify", base, check=True)
+
+    task = api("POST", "/api/tasks", {
+        "title": args.title,
+        "description": args.description or f"Worktree task on {os.path.basename(repo)}",
+        "status": "doing",
+        "assignee": args.assignee,
+        "priority": args.priority,
+    })
+    tid = task["id"]
+    branch = f"agent/task-{tid}-{slugify(args.title)}"
+    worktree = os.path.expanduser(f"~/worktrees/{os.path.basename(repo)}/task-{tid}")
+    os.makedirs(os.path.dirname(worktree), exist_ok=True)
+    git(repo, "worktree", "add", "-b", branch, worktree, base)
+    updated = api("PATCH", f"/api/tasks/{tid}/git", {
+        "repo": repo, "branch": branch, "worktree": worktree, "status": "doing",
+    })
+    print(json.dumps({
+        "task_id": tid, "title": updated["title"], "status": updated["status"],
+        "repo": repo, "base": base, "branch": branch, "worktree": worktree,
+    }, indent=2))
+    return 0
+
+
+def find_task(task_id: int) -> dict:
+    data = api("GET", "/api/overview")
+    for t in data.get("tasks", []):
+        if int(t["id"]) == int(task_id):
+            return t
+    raise SystemExit(f"task {task_id} not found")
+
+
+def cmd_finish(args) -> int:
+    updated = api("PATCH", f"/api/tasks/{args.task_id}", {"status": "review"})
+    print(json.dumps({"task_id": updated["id"], "status": updated["status"], "branch": updated.get("branch", "")}, indent=2))
+    return 0
+
+
+def cmd_done(args) -> int:
+    task = find_task(args.task_id)
+    updated = api("PATCH", f"/api/tasks/{args.task_id}", {"status": "done"})
+    removed = False
+    if args.remove and task.get("worktree") and task.get("repo"):
+        res = git(task["repo"], "worktree", "remove", task["worktree"], check=False)
+        removed = res.returncode == 0
+        if not removed:
+            print(f"warning: could not remove worktree: {res.stderr.strip()[:200]}", file=sys.stderr)
+    print(json.dumps({"task_id": updated["id"], "status": updated["status"], "branch": task.get("branch", ""),
+                      "worktree_removed": removed}, indent=2))
+    return 0
+
+
+def cmd_show(args) -> int:
+    t = find_task(args.task_id)
+    print(json.dumps({k: t.get(k) for k in ("id", "title", "status", "assignee", "priority", "repo", "branch", "worktree")}, indent=2))
+    return 0
+
+
+def cmd_list(_args) -> int:
+    data = api("GET", "/api/overview")
+    rows = [t for t in data.get("tasks", []) if t.get("branch")]
+    print(json.dumps([{k: t.get(k) for k in ("id", "title", "status", "branch", "worktree", "repo")} for t in rows], indent=2))
+    return 0
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(prog="koss-worktree", description="Git worktree plugin for KOSS Kanban")
+    ap.add_argument("--api", default=None, help="KOSS API base URL (or set KOSS_API)")
+    sub = ap.add_subparsers(dest="command", required=True)
+
+    sp = sub.add_parser("start", help="create a task, branch and worktree")
+    sp.add_argument("title")
+    sp.add_argument("--repo", default="")
+    sp.add_argument("--base", default="")
+    sp.add_argument("--assignee", default="Engineer")
+    sp.add_argument("--priority", default="Normal")
+    sp.add_argument("--description", default="")
+    sp.set_defaults(func=cmd_start)
+
+    sp = sub.add_parser("finish", help="move task to review")
+    sp.add_argument("task_id", type=int)
+    sp.set_defaults(func=cmd_finish)
+
+    sp = sub.add_parser("done", help="mark task done; optional worktree removal")
+    sp.add_argument("task_id", type=int)
+    sp.add_argument("--remove", action="store_true")
+    sp.set_defaults(func=cmd_done)
+
+    sp = sub.add_parser("show", help="show task git details")
+    sp.add_argument("task_id", type=int)
+    sp.set_defaults(func=cmd_show)
+
+    sp = sub.add_parser("list", help="list tasks with worktrees")
+    sp.set_defaults(func=cmd_list)
+
+    args = ap.parse_args(argv)
+    global DEFAULT_API
+    if args.api:
+        DEFAULT_API = args.api
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

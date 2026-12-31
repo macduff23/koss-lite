@@ -1,0 +1,14 @@
+[Unit]
+Description=KOSS Desktop Connector
+After=network-online.target
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-%h/.config/koss-connector/env
+ExecStart=%h/.local/share/koss-connector/venv/bin/python %h/.local/share/koss-connector/agent.py watch --config %h/.config/koss-connector/config.json
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

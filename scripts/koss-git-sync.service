@@ -1,0 +1,10 @@
+[Unit]
+Description=KOSS Git Server Sync (git -> KOSS-Lite)
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-%h/.config/koss-connector/env
+ExecStart=%h/.local/share/koss-git-sync/venv/bin/python %h/.local/share/koss-git-sync/koss_git_sync.py
+TimeoutStartSec=240

@@ -1,0 +1,5 @@
+fastapi>=0.110
+uvicorn>=0.29
+pydantic>=2.6
+# Needed only for mcp_knowledge.py (the standalone knowledge MCP server).
+mcp>=1.0

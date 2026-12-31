@@ -1,0 +1,14 @@
+{
+  "api_url": "http://127.0.0.1:8787",
+  "connector_id": "desktop",
+  "host": "",
+  "roots": ["/opt/projects", "/opt/scripts", "~/Documents", "~/Notes"],
+  "excludes": [],
+  "max_file_bytes": 1048576,
+  "debounce_seconds": 1.5,
+  "sync_interval_seconds": 5.0,
+  "batch_size": 50,
+  "max_attempts": 10,
+  "request_timeout_seconds": 30,
+  "state_dir": "~/.local/share/koss-connector"
+}
