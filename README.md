@@ -5,6 +5,8 @@
 It gives local and remote agents one shared memory, one searchable project
 index, and one task board — while the filesystem stays the source of truth.
 
+**Project site:** <https://macduff23.github.io/koss-lite/>
+
 > Open source · keep it fossy! · 2026 · [dev@hoan.cloud](mailto:dev@hoan.cloud)
 
 ---
